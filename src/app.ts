@@ -57,13 +57,23 @@ setAppInstance(app);
 
 // Measure actual content height and report to host.
 // Runs multiple times to catch Chart.js async layout settling.
+// Sends via two protocols:
+//   1. MCP Apps app.sendSizeChanged() — for Claude Desktop, VS Code, etc.
+//   2. parent.postMessage iframe:height — for Open WebUI Rich UI iframes.
 function reportSize(): void {
   const send = () => {
     const rect = root.getBoundingClientRect();
+    // MCP Apps protocol
     app.sendSizeChanged({
       width: Math.ceil(rect.width),
       height: Math.ceil(rect.height),
     });
+    // Open WebUI iframe protocol
+    const h = Math.max(
+      document.documentElement.scrollHeight,
+      Math.ceil(rect.height),
+    );
+    parent.postMessage({ type: "iframe:height", height: h }, "*");
   };
   // Immediate + delayed passes for Chart.js render settling
   requestAnimationFrame(send);

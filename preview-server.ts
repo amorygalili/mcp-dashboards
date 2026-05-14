@@ -17,14 +17,14 @@ let cachedHtml: string | null = null;
 let httpServer: http.Server | null = null;
 let serverPort: number | null = null;
 
-async function loadHtml(): Promise<string> {
+export async function loadHtml(): Promise<string> {
   if (cachedHtml) return cachedHtml;
   const htmlPath = path.join(DIST_DIR, "mcp-app.html");
   cachedHtml = await fs.readFile(htmlPath, "utf-8");
   return cachedHtml;
 }
 
-function injectChartData(html: string, data: any): string {
+export function injectChartData(html: string, data: any): string {
   const payload = JSON.stringify(data).replace(/<\//g, "<\\/");
   return html.replace(
     "</head>",

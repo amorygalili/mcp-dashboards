@@ -11,6 +11,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Request, Response } from "express";
 import { createServer } from "./server.js";
+import { loadHtml, injectChartData } from "./preview-server.js";
 
 async function startStreamableHTTPServer(
   factory: () => McpServer
@@ -50,8 +51,32 @@ async function startStreamableHTTPServer(
     }
   });
 
+  // Open WebUI Rich UI endpoint — POST chart JSON, receive self-contained HTML
+  // with Content-Disposition: inline so Open WebUI embeds it as a Rich UI card.
+  app.post("/render", async (req: Request, res: Response) => {
+    try {
+      const chartData = req.body;
+      if (!chartData || typeof chartData !== "object") {
+        res.status(400).json({ error: "Request body must be a JSON chart-data object." });
+        return;
+      }
+      const html = await loadHtml();
+      const injected = injectChartData(html, chartData);
+      res.set({
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": "inline",
+        // Required so Open WebUI (browser fetch) can read the header
+        "Access-Control-Expose-Headers": "Content-Disposition",
+      });
+      res.send(injected);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message ?? String(err) });
+    }
+  });
+
   const httpServer = app.listen(port, () => {
     console.log(`MCP Dashboards server listening on http://localhost:${port}/mcp`);
+    console.log(`Open WebUI render endpoint: http://localhost:${port}/render`);
   });
 
   const shutdown = () => {

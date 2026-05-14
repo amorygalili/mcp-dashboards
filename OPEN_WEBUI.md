@@ -1,0 +1,1 @@
+https://docs.openwebui.com/features/extensibility/plugin/development/rich-ui/
