@@ -1,0 +1,48 @@
+# MCP Dashboards server
+#
+# Endpoints
+# ─────────
+#   http://localhost:3001/mcp    – Streamable HTTP MCP endpoint
+#   http://localhost:3001/render – Open WebUI Rich UI render endpoint
+#
+# Usage
+# ─────
+#   docker compose -f docker/docker-compose.yml up --build   # first run
+#   docker compose -f docker/docker-compose.yml up -d        # background
+#   docker compose -f docker/docker-compose.yml down         # stop
+#
+# MCP client config (Claude Desktop, VS Code, etc.)
+# ──────────────────────────────────────────────────
+#   {
+#     "mcpServers": {
+#       "dashboard": {
+#         "url": "http://localhost:3001/mcp"
+#       }
+#     }
+#   }
+#
+# Open WebUI
+# ──────────
+#   Load open_webui_tool.py as a Tool in the Open WebUI admin panel.
+#   Set the "server_url" Valve to http://localhost:3001
+#   (or http://host.docker.internal:3001 if Open WebUI is also in Docker).
+
+services:
+
+  mcp-dashboards:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: "3001"
+      MCP_DASHBOARDS_DISABLE_PREVIEW: "1"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e",
+             "require('http').get('http://localhost:3001/mcp',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
